@@ -1,0 +1,257 @@
+{
+  "log": {
+    "access": "none",
+    "loglevel": "warning",
+    "dnsLog": false,
+    "maskAddress": "half"
+  },
+  "version": {
+    "min": "26.9.9"
+  },
+  "geodata": {
+    "assets": [
+      {
+        "file": "geoip.dat",
+        "url": "https://cdn.jsdelivr.net/gh/XTLS/Xray-rules-dat@release/geoip/geoip-lite.dat.gz"
+      },
+      {
+        "file": "geosite.dat",
+        "url": "https://cdn.jsdelivr.net/gh/zephyrx42/geodata@release/geosite/geosite.dat.gz"
+      }
+    ],
+    "cron": "0 4 * * *",
+    "outbound": "direct"
+  },
+  "stats": {},
+  "policy": {
+    "system": {
+      "statsInboundUplink": true,
+      "statsInboundDownlink": true,
+      "statsOutboundUplink": true,
+      "statsOutboundDownlink": true
+    }
+  },
+  "metrics": {
+    "tag": "metrics",
+    "listen": "127.0.0.1:28001"
+  },
+  "dns": {
+    "servers": [
+      {
+        "tag": "dns-direct",
+        "address": "https://223.5.5.5/dns-query",
+        "domains": ["domain:cloudflare-gateway.com", "full:doh.pub"],
+        "skipFallback": true,
+        "finalQuery": true
+      },
+      {
+        "address": "https://9ul396ee4l.cloudflare-gateway.com/dns-query",
+        "domains": ["geosite:google"],
+        "skipFallback": true
+      },
+      {
+        "address": "https://8.8.8.8/dns-query",
+        "domains": ["geosite:google"],
+        "skipFallback": true,
+        "finalQuery": true
+      },
+      {
+        "tag": "dns-direct",
+        "address": "https://223.5.5.5/dns-query",
+        "domains": ["geosite:cn"],
+        "expectedIPs": ["geoip:cn"],
+        "skipFallback": true
+      },
+      {
+        "tag": "dns-direct",
+        "address": "https://doh.pub/dns-query",
+        "domains": ["geosite:cn"],
+        "expectedIPs": ["geoip:cn"],
+        "skipFallback": true
+      },
+      {
+        "address": "https://9ul396ee4l.cloudflare-gateway.com/dns-query",
+        "domains": ["geosite:cn"],
+        "skipFallback": true
+      },
+      {
+        "address": "https://8.8.8.8/dns-query",
+        "domains": ["geosite:cn"],
+        "skipFallback": true,
+        "finalQuery": true
+      },
+      {
+        "address": "https://9ul396ee4l.cloudflare-gateway.com/dns-query",
+        "domains": ["geosite:geolocation-!cn"],
+        "expectedIPs": ["!geoip:cn"],
+        "skipFallback": true
+      },
+      {
+        "address": "https://8.8.8.8/dns-query",
+        "domains": ["geosite:geolocation-!cn"],
+        "expectedIPs": ["!geoip:cn"],
+        "skipFallback": true
+      },
+      {
+        "address": "https://9ul396ee4l.cloudflare-gateway.com/dns-query",
+        "clientIp": "1.71.88.62",
+        "domains": ["geosite:geolocation-!cn"],
+        "skipFallback": true
+      },
+      {
+        "address": "https://8.8.8.8/dns-query",
+        "clientIp": "1.71.88.62",
+        "domains": ["geosite:geolocation-!cn"],
+        "skipFallback": true,
+        "finalQuery": true
+      },
+      {
+        "address": "https://9ul396ee4l.cloudflare-gateway.com/dns-query",
+        "clientIp": "1.71.88.62",
+        "expectedIPs": ["geoip:cn"]
+      },
+      {
+        "address": "https://8.8.8.8/dns-query",
+        "clientIp": "1.71.88.62",
+        "expectedIPs": ["geoip:cn"]
+      },
+      "https://9ul396ee4l.cloudflare-gateway.com/dns-query",
+      "https://8.8.8.8/dns-query"
+    ],
+    "tag": "dns-proxy",
+    "enableParallelQuery": true
+  },
+  "inbounds": [
+    {
+      "tag": "tunIn",
+      "protocol": "tun",
+      "settings": {
+        "name": "xray_tun",
+        "desc": "xray_tun",
+        "mtu": 9000,
+        "gateway": [
+          "172.18.0.1/30",
+          "3fff::172:18:0:1/126"
+        ],
+        "dns": [
+          "1.1.1.1",
+          "8.8.8.8"
+        ],
+        "userLevel": 0,
+        "autoSystemRoutingTable": [
+          "0.0.0.0/0",
+          "::/0"
+        ],
+        "autoOutboundsInterface": "auto",
+        "autoSystemDnsToGateway": true,
+        "autoSystemWfpBlockLeak": ["dns"]
+      },
+      "sniffing": {
+        "enabled": true,
+        "routeOnly": true,
+        "destOverride": ["http", "tls", "quic"]
+      }
+    },
+    {
+      "tag": "mixedIn",
+      "protocol": "mixed",
+      "listen": "127.0.0.1",
+      "port": 28000,
+      "settings": {
+        "auth": "noauth",
+        "udp": true
+      },
+      "sniffing": {
+        "enabled": true,
+        "routeOnly": true,
+        "destOverride": ["http", "tls", "quic"]
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "dnsOut",
+      "protocol": "dns",
+      "settings": {
+        "rules": [
+          {
+            "action": "hijack",
+            "qType": "1,28"
+          },
+          {
+            "action": "return"
+          }
+        ]
+      }
+    }
+  ],
+  "routing": {
+    "domainStrategy": "IPOnDemand",
+    "rules": [
+      {
+        "ruleTag": "阻断 NetBIOS/mDNS 噪声",
+        "network": "udp",
+        "port": "135,137-139,5353",
+        "outboundTag": "block"
+      },
+      {
+        "ruleTag": "阻断组播与广播",
+        "ip": ["224.0.0.0/3", "ff00::/8"],
+        "outboundTag": "block"
+      },
+      {
+        "ruleTag": "直连 DNS 查询",
+        "inboundTag": ["dns-direct"],
+        "outboundTag": "direct"
+      },
+      {
+        "ruleTag": "代理 DNS 查询",
+        "inboundTag": ["dns-proxy"],
+        "outboundTag": "proxy"
+      },
+      {
+        "ruleTag": "隧道 DNS 拦截",
+        "inboundTag": ["tunIn"],
+        "network": "tcp,udp",
+        "port": 53,
+        "outboundTag": "dnsOut"
+      },
+      {
+        "ruleTag": "广告域名阻断",
+        "domain": ["geosite:category-ads-all"],
+        "outboundTag": "block"
+      },
+      {
+        "ruleTag": "局域网 IP 直连",
+        "ip": ["geoip:private"],
+        "outboundTag": "direct"
+      },
+      {
+        "ruleTag": "局域网域名直连",
+        "domain": ["geosite:private"],
+        "outboundTag": "direct"
+      },
+      {
+        "ruleTag": "cn 域名与 IP 交集直连",
+        "domain": ["geosite:cn"],
+        "ip": ["geoip:in-cn"],
+        "outboundTag": "direct"
+      },
+      {
+        "ruleTag": "cnIP 交集直连",
+        "ip": ["geoip:in-cn"],
+        "outboundTag": "direct"
+      },
+      {
+        "ruleTag": "cn 域名黑名单",
+        "domain": ["geosite:blocked-in-cn"],
+        "outboundTag": "proxy"
+      },
+      {
+        "ruleTag": "默认代理",
+        "network": "tcp,udp",
+        "outboundTag": "proxy"
+      }
+    ]
+  }
+}
