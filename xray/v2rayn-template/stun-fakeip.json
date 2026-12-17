@@ -135,7 +135,7 @@
         "outboundTag": "proxy"
       },
       {
-        "ruleTag": "本地 DNS 拦截",
+        "ruleTag": "本地与隧道 DNS 拦截（sing-box 全量转发）",
         "inboundTag": ["mixedIn"],
         "network": "tcp,udp",
         "port": 53,
@@ -145,6 +145,11 @@
         "ruleTag": "广告域名阻断",
         "domain": ["geosite:category-ads-all"],
         "outboundTag": "block"
+      },
+      {
+        "ruleTag": "Xray fake IP 段强制代理",
+        "ip": ["198.19.0.0/16", "2001:2::/48"],
+        "outboundTag": "proxy"
       },
       {
         "ruleTag": "局域网 IP 直连",

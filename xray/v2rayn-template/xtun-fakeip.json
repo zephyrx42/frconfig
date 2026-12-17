@@ -165,7 +165,7 @@
         "outboundTag": "proxy"
       },
       {
-        "ruleTag": "隧道 DNS 拦截",
+        "ruleTag": "本地与隧道 DNS 拦截（sing-box 全量转发）",
         "inboundTag": ["tunIn"],
         "network": "tcp,udp",
         "port": 53,
