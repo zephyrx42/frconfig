@@ -6,7 +6,7 @@
     "maskAddress": "half"
   },
   "version": {
-    "min": "26.9.9"
+    "min": "26.10.31"
   },
   "geodata": {
     "assets": [
@@ -33,7 +33,7 @@
   },
   "metrics": {
     "tag": "metrics",
-    "listen": "127.0.0.1:28001"
+    "listen": "127.0.0.1:28004"
   },
   "dns": {
     "servers": [
@@ -41,7 +41,7 @@
       {
         "tag": "dns-direct",
         "address": "https://223.5.5.5/dns-query",
-        "domains": ["domain:cloudflare-gateway.com"],
+        "domains": ["domain:cloudflare-gateway.com", "domain:steamserver.net"],
         "skipFallback": true,
         "finalQuery": true
       },
@@ -84,19 +84,10 @@
         "name": "xray_tun",
         "desc": "xray_tun",
         "mtu": 9000,
-        "gateway": [
-          "172.18.0.1/30",
-          "3fff::172:18:0:1/126"
-        ],
-        "dns": [
-          "1.1.1.1",
-          "8.8.8.8"
-        ],
+        "gateway": ["172.18.0.1/30", "3fff::172:18:0:1/126"],
+        "dns": ["1.1.1.1", "8.8.8.8"],
         "userLevel": 0,
-        "autoSystemRoutingTable": [
-          "0.0.0.0/0",
-          "::/0"
-        ],
+        "autoSystemRoutingTable": ["0.0.0.0/0", "::/0"],
         "autoOutboundsInterface": "auto",
         "autoSystemDnsToGateway": true,
         "autoSystemWfpBlockLeak": ["dns"]
@@ -124,6 +115,14 @@
     }
   ],
   "outbounds": [
+    {
+      "tag": "direct",
+      "protocol": "freedom"
+    },
+    {
+      "tag": "block",
+      "protocol": "blackhole"
+    },
     {
       "tag": "dnsOut",
       "protocol": "dns",
@@ -165,7 +164,7 @@
         "outboundTag": "proxy"
       },
       {
-        "ruleTag": "本地与隧道 DNS 拦截（sing-box 全量转发）",
+        "ruleTag": "本地与隧道 DNS 拦截",
         "inboundTag": ["tunIn"],
         "network": "tcp,udp",
         "port": 53,
@@ -187,13 +186,18 @@
         "outboundTag": "direct"
       },
       {
+        "ruleTag": "Steam CDN 直连",
+        "domain": ["geosite:steam@cn", "domain:steamserver.net"],
+        "outboundTag": "direct"
+      },
+      {
         "ruleTag": "cn 域名与 IP 交集直连",
         "domain": ["geosite:cn"],
         "ip": ["geoip:in-cn"],
         "outboundTag": "direct"
       },
       {
-        "ruleTag": "cnIP 交集直连",
+        "ruleTag": "cnIP 直连",
         "ip": ["geoip:in-cn"],
         "outboundTag": "direct"
       },

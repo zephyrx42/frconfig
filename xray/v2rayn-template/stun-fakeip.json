@@ -6,7 +6,7 @@
     "maskAddress": "half"
   },
   "version": {
-    "min": "26.9.9"
+    "min": "26.10.31"
   },
   "geodata": {
     "assets": [
@@ -33,7 +33,7 @@
   },
   "metrics": {
     "tag": "metrics",
-    "listen": "127.0.0.1:28001"
+    "listen": "127.0.0.1:28004"
   },
   "dns": {
     "servers": [
@@ -41,7 +41,7 @@
       {
         "tag": "dns-direct",
         "address": "https://223.5.5.5/dns-query",
-        "domains": ["domain:cloudflare-gateway.com"],
+        "domains": ["domain:cloudflare-gateway.com", "domain:steamserver.net"],
         "skipFallback": true,
         "finalQuery": true
       },
@@ -94,6 +94,15 @@
     }
   ],
   "outbounds": [
+    {
+      "tag": "direct",
+      "protocol": "freedom",
+      "targetStrategy": "UseIPv4v6"
+    },
+    {
+      "tag": "block",
+      "protocol": "blackhole"
+    },
     {
       "tag": "dnsOut",
       "protocol": "dns",
@@ -162,13 +171,18 @@
         "outboundTag": "direct"
       },
       {
+        "ruleTag": "Steam CDN 直连",
+        "domain": ["geosite:steam@cn", "domain:steamserver.net"],
+        "outboundTag": "direct"
+      },
+      {
         "ruleTag": "cn 域名与 IP 交集直连",
         "domain": ["geosite:cn"],
         "ip": ["geoip:in-cn"],
         "outboundTag": "direct"
       },
       {
-        "ruleTag": "cnIP 交集直连",
+        "ruleTag": "cnIP 直连",
         "ip": ["geoip:in-cn"],
         "outboundTag": "direct"
       },
