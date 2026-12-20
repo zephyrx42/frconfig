@@ -1,0 +1,176 @@
+{
+  "name": "realip并行分流",
+  "outbounds": [
+    {},
+    {
+      "tag": "dnsOut",
+      "protocol": "dns",
+      "settings": {
+        "rules": [
+          {
+            "action": "hijack",
+            "qType": "1,28"
+          },
+          {
+            "action": "return"
+          }
+        ]
+      }
+    }
+  ],
+  "inbounds": [
+    {
+      "tag": "tunIn",
+      "sniffing": {
+        "enabled": true,
+        "routeOnly": true,
+        "destOverride": ["http", "tls", "quic"]
+      }
+    }
+  ],
+  "dns": {
+    "servers": [
+      {
+        "tag": "dns-direct",
+        "address": "https://223.5.5.5/dns-query",
+        "domains": ["domain:cloudflare-gateway.com", "full:doh.pub"],
+        "skipFallback": true,
+        "finalQuery": true
+      },
+      {
+        "address": "https://9ul396ee4l.cloudflare-gateway.com/dns-query",
+        "domains": ["ext:geositex.dat:google"],
+        "skipFallback": true
+      },
+      {
+        "address": "https://8.8.8.8/dns-query",
+        "domains": ["ext:geositex.dat:google"],
+        "skipFallback": true,
+        "finalQuery": true
+      },
+      {
+        "tag": "dns-direct",
+        "address": "https://223.5.5.5/dns-query",
+        "domains": ["ext:geositex.dat:cn"],
+        "expectedIPs": ["ext:geoipx.dat:cn"],
+        "skipFallback": true
+      },
+      {
+        "tag": "dns-direct",
+        "address": "https://doh.pub/dns-query",
+        "domains": ["ext:geositex.dat:cn"],
+        "expectedIPs": ["ext:geoipx.dat:cn"],
+        "skipFallback": true
+      },
+      {
+        "address": "https://9ul396ee4l.cloudflare-gateway.com/dns-query",
+        "domains": ["ext:geositex.dat:cn"],
+        "skipFallback": true
+      },
+      {
+        "address": "https://8.8.8.8/dns-query",
+        "domains": ["ext:geositex.dat:cn"],
+        "skipFallback": true,
+        "finalQuery": true
+      },
+      {
+        "address": "https://9ul396ee4l.cloudflare-gateway.com/dns-query",
+        "domains": ["ext:geositex.dat:geolocation-!cn"],
+        "expectedIPs": ["!ext:geoipx.dat:cn"],
+        "skipFallback": true
+      },
+      {
+        "address": "https://8.8.8.8/dns-query",
+        "domains": ["ext:geositex.dat:geolocation-!cn"],
+        "expectedIPs": ["!ext:geoipx.dat:cn"],
+        "skipFallback": true
+      },
+      {
+        "address": "https://9ul396ee4l.cloudflare-gateway.com/dns-query",
+        "clientIp": "1.71.88.62",
+        "domains": ["ext:geositex.dat:geolocation-!cn"],
+        "skipFallback": true
+      },
+      {
+        "address": "https://8.8.8.8/dns-query",
+        "clientIp": "1.71.88.62",
+        "domains": ["ext:geositex.dat:geolocation-!cn"],
+        "skipFallback": true,
+        "finalQuery": true
+      },
+      {
+        "address": "https://9ul396ee4l.cloudflare-gateway.com/dns-query",
+        "clientIp": "1.71.88.62",
+        "expectedIPs": ["ext:geoipx.dat:cn"]
+      },
+      {
+        "address": "https://8.8.8.8/dns-query",
+        "clientIp": "1.71.88.62",
+        "expectedIPs": ["ext:geoipx.dat:cn"]
+      },
+      "https://9ul396ee4l.cloudflare-gateway.com/dns-query",
+      "https://8.8.8.8/dns-query"
+    ],
+    "tag": "dns-proxy",
+    "enableParallelQuery": true
+  },
+  "routing": {
+    "domainStrategy": "IPOnDemand",
+    "rules": [
+      {
+        "ruleTag": "直连 DNS 查询",
+        "inboundTag": ["dns-direct"],
+        "outboundTag": "direct"
+      },
+      {
+        "ruleTag": "代理 DNS 查询",
+        "inboundTag": ["dns-proxy"],
+        "balancerTag": "proxy"
+      },
+      {
+        "ruleTag": "隧道 DNS 拦截",
+        "inboundTag": ["tunIn"],
+        "network": "tcp,udp",
+        "port": 53,
+        "outboundTag": "dnsOut"
+      },
+      {
+        "ruleTag": "广告域名阻断",
+        "domain": ["ext:geoads.dat:ads"],
+        "outboundTag": "block"
+      },
+      {
+        "ruleTag": "局域网端口代理例外",
+        "ip": ["192.168.1.108"],
+        "port": 9898,
+        "balancerTag": "proxy"
+      },
+      {
+        "ruleTag": "局域网 IP 直连",
+        "ip": ["ext:geoipx.dat:private"],
+        "outboundTag": "direct"
+      },
+      {
+        "ruleTag": "局域网域名直连",
+        "domain": ["ext:geositex.dat:private"],
+        "outboundTag": "direct"
+      },
+      {
+        "ruleTag": "cn 域名与 IP 交集直连",
+        "domain": ["ext:geositex.dat:cn"],
+        "ip": ["ext:geoipx.dat:in-cn"],
+        "outboundTag": "direct"
+      },
+      {
+        "ruleTag": "cnIP 交集直连",
+        "ip": ["ext:geoipx.dat:in-cn"],
+        "outboundTag": "direct"
+      },
+      {
+        "ruleTag": "cn 域名黑名单",
+        "domain": ["ext:geositex.dat:blocked-in-cn"],
+        "outboundTag": "proxy"
+      }
+    ]
+  }
+}

@@ -1,0 +1,148 @@
+mode: rule
+ipv6: true
+mixed-port: 6769
+allow-lan: false
+log-level: info
+unified-delay: true
+tcp-concurrent: false
+skip-auth-prefixes:
+  - 127.0.0.1/8
+  - ::1/128
+geodata-mode: true
+geo-auto-update: true
+geo-update-interval: 24
+geodata-loader: standard
+geosite-matcher: mph
+geox-url:
+  geoip: "https://cdn.jsdelivr.net/gh/XTLS/Xray-rules-dat@release/geoip/geoip-lite.dat"
+  geosite: https://cdn.jsdelivr.net/gh/zephyrx42/geodata@release/geosite/geosite.dat
+  mmdb: https://cdn.jsdelivr.net/gh/zephyrx42/geodata@release/geoip/geoip-lite.metadb
+  asn: ""
+global-ua: chrome
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+dns:
+  enable: true
+  ipv6: true
+  use-hosts: false
+  use-system-hosts: false
+  default-nameserver:
+    - https://223.5.5.5/dns-query#DIRECT
+  nameserver:
+    - https://223.5.5.5/dns-query#DIRECT
+  proxy-server-nameserver:
+    - https://223.5.5.5/dns-query#DIRECT
+  nameserver-policy:
+    geosite:category-ads-all: rcode://success
+    geosite:steam@cn: https://223.5.5.5/dns-query#DIRECT
+    '+.steamserver.net': https://223.5.5.5/dns-query#DIRECT
+    '+.steamcontent.com': https://223.5.5.5/dns-query#DIRECT
+    geosite:meta: https://1.1.1.1/dns-query#PROXY
+    geosite:google: https://1.1.1.1/dns-query#PROXY
+    geosite:!cn: https://9ul396ee4l.cloudflare-gateway.com/dns-query#PROXY&ecs=1.71.88.0/24&ecs-override=true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-range6: fc00::/18
+  fake-ip-filter-mode: blacklist
+  fake-ip-filter:
+    - geosite:category-ads-all
+    - geosite:google
+    - geosite:cn
+    - geosite:steam@cn
+    - geosite:meta
+    - '+.steamserver.net'
+    - '+.steamcontent.com'
+  fallback:
+    - https://9ul396ee4l.cloudflare-gateway.com/dns-query#PROXY&ecs=1.71.88.0/24&ecs-override=true
+  fallback-filter:
+    geoip: true
+    geoip-code: CN
+    geosite: []
+    ipcidr: []
+    domain: []
+  prefer-h3: true
+  fallback-lazy-query: true
+
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: false
+  force-domain: []
+  skip-domain: []
+  skip-src-address: []
+  skip-dst-address: []
+  sniff:
+    HTTP:
+      ports:
+        - 1-65535
+    TLS:
+      ports:
+        - 1-65535
+    QUIC:
+      ports:
+        - 1-65535
+
+proxies:
+  - name: dns-out
+    type: dns
+
+proxy-groups:
+  - name: PROXY
+    type: select
+    include-all-proxies: true
+    exclude-filter: '^dns-out$'
+    empty-fallback: DIRECT
+  - name: 全球直连
+    type: select
+    filter: ""
+    exclude-filter: ""
+    hidden: false
+    icon: ""
+    proxies:
+      - DIRECT
+      - REJECT
+    disable-udp: false
+  - name: 全球拦截
+    type: select
+    filter: ""
+    exclude-filter: ""
+    hidden: false
+    icon: ""
+    proxies:
+      - REJECT
+      - DIRECT
+    disable-udp: false
+  - name: 漏网之鱼
+    type: select
+    filter: ""
+    exclude-filter: ""
+    hidden: false
+    icon: ""
+    proxies:
+      - PROXY
+      - 全球拦截
+    disable-udp: false
+  - name: GLOBAL
+    type: select
+    filter: ""
+    exclude-filter: ""
+    hidden: false
+    icon: ""
+    proxies:
+      - PROXY
+      - 全球直连
+      - 全球拦截
+      - 漏网之鱼
+
+rules:
+  - DST-PORT,53,dns-out
+  - GEOSITE,category-ads-all,REJECT
+  - GEOIP,private,全球直连
+  - GEOSITE,private,全球直连
+  - AND,((GEOSITE,cn),(GEOIP,in-cn)),全球直连
+  - GEOIP,in-cn,全球直连
+  - GEOSITE,blocked-in-cn,PROXY
+  - MATCH,漏网之鱼
