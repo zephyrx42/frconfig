@@ -178,6 +178,10 @@
             "qType": "1,28"
           },
           {
+            "action": "direct",
+            "qType": "64,65"
+          },
+          {
             "action": "return"
           }
         ]
